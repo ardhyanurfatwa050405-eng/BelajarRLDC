@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Virtual Rangkaian Listrik 3D — DPK 2 (Light Edition)</title>
+    <style>
+        :root {
+            --bg-app: #f1f5f9;
+            --bg-panel: rgba(255, 255, 255, 0.94);
+            --bg-card: #f8fafc;
+            --border-color: #cbd5e1;
+            --border-light: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --accent-blue: #2563eb;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-rose: #ef4444;
+            --accent-purple: #8b5cf6;
+            --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+            --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+            --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg-app);
+            color: var(--text-main);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* HEADER / TOP TOOLBAR */
+        header {
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 8px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            z-index: 40;
+            box-shadow: var(--shadow-sm);
+            flex-shrink: 0;
+        }
+
+        .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+        .brand-icon {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 18px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+        .brand-text h1 { font-size: 14px; font-weight: 800; color: var(--text-main); letter-spacing: -0.2px; }
+        .brand-text p { font-size: 11px; color: var(--accent-blue); font-weight: 600; }
+
+        .toolbar-row {
+            display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 1px;
+        }
+
+        .icon-btn, .btn, select {
+            font-family: var(--font-sans);
+            font-size: 12px; font-weight: 600;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: #ffffff;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            white-space: nowrap;
+            box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+        }
+        .btn, select { padding: 6px 10px; }
+        .icon-btn { width: 32px; height: 32px; padding: 0; }
+        .icon-btn:hover, .btn:hover, select:hover { border-color: var(--accent-blue); background: #eff6ff; color: var(--accent-blue); }
+        .icon-btn.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+        .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .btn-primary { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+        .btn-primary:hover { background: #1d4ed8; color: #fff; }
+        .btn-emerald { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
+        .btn-emerald:hover { background: #d1fae5; color: #065f46; }
+        .btn-danger { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+        .btn-danger:hover { background: #fee2e2; color: #991b1b; }
+
+        .v-sep { width: 1px; height: 22px; background: var(--border-color); flex-shrink: 0; margin: 0 2px; }
+
+        /* WORKSPACE */
+        .workspace { flex: 1; display: flex; overflow: hidden; position: relative; }
+
+        /* LEFT PALETTE */
+        .palette {
+            width: 236px;
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            border-right: 1px solid var(--border-color);
+            display: flex; flex-direction: column;
+            overflow-y: auto; flex-shrink: 0;
+            z-index: 20; padding: 12px 10px; gap: 14px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .palette-title {
+            font-size: 10px; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 0.7px; color: var(--text-muted);
+            margin-bottom: 6px; padding-left: 4px;
+        }
+        .palette-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+
+        .comp-btn {
+            background: #ffffff;
+            border: 1px solid var(--border-light);
+            border-radius: 10px;
+            padding: 8px 6px 6px;
+            display: flex; flex-direction: column; align-items: center; gap: 3px;
+            cursor: pointer; transition: all 0.16s ease;
+            box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+        }
+        .comp-btn:hover {
+            border-color: var(--accent-blue);
+            background: #f8fafc;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(37, 99, 235, 0.12);
+        }
+        .comp-btn .icon-box { width: 44px; height: 28px; display: flex; align-items: center; justify-content: center; }
+        .comp-btn .label { font-size: 11px; font-weight: 700; color: var(--text-main); line-height: 1.1; }
+        .comp-btn .sub { font-size: 9px; font-weight: 600; color: var(--text-muted); }
+
+        /* CANVAS BACKGROUNDS */
+        .canvas-wrap { flex: 1; position: relative; overflow: hidden; }
+
+        .bg-lablight {
+            background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f1f5f9 80%, #e2e8f0 100%);
+        }
+        .bg-lablight::before {
+            content: ''; position: absolute; inset: 0;
+            background-image:
+                linear-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+            background-size: 40px 40px; pointer-events: none;
+        }
+
+        .bg-milimeter {
+            background-color: #f0f9ff;
+            background-image:
+                linear-gradient(rgba(14, 116, 144, 0.16) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(14, 116, 144, 0.16) 1px, transparent 1px),
+                linear-gradient(rgba(14, 116, 144, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(14, 116, 144, 0.06) 1px, transparent 1px);
+            background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+        }
+
+        .bg-whiteboard { background-color: #ffffff; }
+
+        svg#circuitCanvas { width: 100%; height: 100%; display: block; touch-action: none; position: relative; z-index: 2; }
+
+        /* ALERT BANNER & TOAST */
+        #alertBanner {
+            position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+            background: #fef2f2; color: #b91c1c;
+            border: 1.5px solid #ef4444;
+            padding: 8px 18px; border-radius: 999px;
+            font-size: 12px; font-weight: 700;
+            box-shadow: 0 8px 20px rgba(239, 68, 68, 0.25);
+            display: none; align-items: center; gap: 8px; z-index: 30;
+        }
+
+        #toastContainer {
+            position: absolute; bottom: 68px; left: 50%; transform: translateX(-50%);
+            display: flex; flex-direction: column; gap: 6px; z-index: 50; pointer-events: none;
+        }
+        .toast {
+            background: rgba(15, 23, 42, 0.9); color: #fff;
+            padding: 7px 14px; border-radius: 999px;
+            font-size: 12px; font-weight: 600;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.18);
+            animation: fadeUp 0.2s ease;
+        }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* BOTTOM FLOATING BAR */
+        .bottom-bar {
+            position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 6px 10px;
+            display: flex; align-items: center; gap: 8px;
+            z-index: 25; box-shadow: var(--shadow-md);
+            max-width: 96%; overflow-x: auto;
+        }
+        .seg-group { display: flex; background: #e2e8f0; border-radius: 8px; padding: 2px; }
+        .seg-btn {
+            font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 6px;
+            border: none; background: transparent; color: #475569; cursor: pointer;
+            transition: all 0.15s; white-space: nowrap;
+        }
+        .seg-btn.active { background: #ffffff; color: var(--accent-blue); box-shadow: 0 1px 4px rgba(15,23,42,0.12); }
+
+        /* RIGHT INSPECTOR */
+        .inspector {
+            width: 274px;
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            border-left: 1px solid var(--border-color);
+            display: flex; flex-direction: column;
+            overflow-y: auto; flex-shrink: 0;
+            z-index: 20; padding: 12px; gap: 10px;
+            box-shadow: var(--shadow-sm);
+        }
+        .insp-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); padding-bottom: 8px; }
+        .insp-header h2 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-muted); }
+        .badge {
+            font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+            background: #dbeafe; color: #1d4ed8;
+        }
+        .card {
+            background: #ffffff; border: 1px solid var(--border-light);
+            border-radius: 12px; padding: 10px;
+            display: flex; flex-direction: column; gap: 8px;
+            box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+        }
+        .slider-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        input[type="range"] { width: 100%; accent-color: var(--accent-blue); cursor: pointer; }
+        input[type="number"] {
+            width: 76px; background: #f8fafc; border: 1px solid var(--border-color);
+            border-radius: 6px; color: var(--accent-blue); font-family: var(--font-mono);
+            font-size: 12px; font-weight: 700; padding: 4px 6px; text-align: right;
+        }
+
+        .meas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .meas-box {
+            background: #f8fafc; border: 1px solid var(--border-light);
+            border-radius: 8px; padding: 7px; text-align: center;
+        }
+        .meas-box .lbl { font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .meas-box .val { font-family: var(--font-mono); font-size: 13px; font-weight: 800; margin-top: 2px; }
+
+        /* LCD METERS */
+        .meter-card {
+            background: #ffffff; border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 10px; box-shadow: var(--shadow-sm);
+        }
+        .lcd-screen {
+            background: #0f172a; border: 2px solid #cbd5e1; border-radius: 8px;
+            padding: 6px 10px; font-family: var(--font-mono); font-size: 20px; font-weight: 700;
+            text-align: right; letter-spacing: 1px;
+        }
+        .lcd-screen.volt { color: #38bdf8; }
+        .lcd-screen.ohm { color: #c084fc; }
+
+        .bands-row { display: flex; flex-wrap: wrap; gap: 4px; }
+        .band-pill { font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.12); }
+
+        .swatch { width: 22px; height: 22px; border-radius: 999px; border: 2px solid #fff; box-shadow: 0 0 0 1px #cbd5e1; cursor: pointer; }
+        .swatch:hover { transform: scale(1.12); }
+
+        /* SVG INTERACTIONS */
+        .comp-group { cursor: grab; }
+        .comp-group:active { cursor: grabbing; }
+        .selected-glow { filter: drop-shadow(0 0 7px rgba(37, 99, 235, 0.75)); }
+        .terminal-node { cursor: crosshair; transition: r 0.12s, fill 0.12s; }
+        .terminal-node:hover { r: 9; fill: #10b981 !important; stroke: #fff; }
+        .probe-handle { cursor: move; }
+
+        /* MODAL */
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center;
+            z-index: 100; padding: 16px;
+        }
+        .modal-box {
+            background: #ffffff; border: 1px solid var(--border-color);
+            border-radius: 16px; width: 100%; max-width: 860px; max-height: 90vh;
+            display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(15,23,42,0.2); overflow: hidden;
+        }
+        .modal-header { padding: 14px 18px; background: #f8fafc; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; }
+        .modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th, td { border: 1px solid var(--border-light); padding: 8px; text-align: center; }
+        th { background: #f1f5f9; color: var(--text-main); font-weight: 700; }
+        td { font-family: var(--font-mono); color: #1e293b; }
+
+        @media (max-width: 920px) {
+            .workspace { flex-direction: column; }
+            .palette { width: 100%; flex-direction: row; overflow-x: auto; max-height: 98px; border-right: none; border-bottom: 1px solid var(--border-color); }
+            .palette-grid { display: flex; gap: 6px; }
+            .comp-btn { min-width: 78px; }
+            .inspector { width: 100%; max-height: 220px; border-left: none; border-top: 1px solid var(--border-color); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER / TOP TOOLBAR -->
+    <header>
+        <div class="brand">
+            <div class="brand-icon">⚡</div>
+            <div class="brand-text">
+                <h1>Lab Virtual Rangkaian Listrik 3D</h1>
+                <p>DPK 2 • Mode Terang &amp; Interaktif</p>
+            </div>
+        </div>
+
+        <div class="toolbar-row">
+            <button class="icon-btn" id="btnUndo" title="Undo (Ctrl+Z)" onclick="undo()">↩</button>
+            <button class="icon-btn" id="btnRedo" title="Redo (Ctrl+Y)" onclick="redo()">↪</button>
+            <div class="v-sep"></div>
+            <button class="icon-btn" id="btnZoomOut" title="Zoom Out" onclick="setZoom(-0.15)">−</button>
+            <span id="zoomLabel" style="font-size:11px;font-weight:700;min-width:38px;text-align:center;">100%</span>
+            <button class="icon-btn" id="btnZoomIn" title="Zoom In" onclick="setZoom(0.15)">+</button>
+            <button class="icon-btn" title="Reset Zoom" onclick="resetZoom()">⟲</button>
+            <div class="v-sep"></div>
+            <button class="icon-btn active" id="btnPlayPause" title="Play / Pause Simulasi" onclick="togglePlay()">⏸</button>
+            <div class="v-sep"></div>
+            <select id="presetSelect" title="Pilih Preset Rangkaian Uji Coba">
+                <option value="">📂 Preset Rangkaian...</option>
+                <option value="ohm">1. Hukum Ohm Dasar</option>
+                <option value="series">2. Rangkaian Seri</option>
+                <option value="parallel">3. Rangkaian Paralel</option>
+                <option value="mixed">4. Rangkaian Campuran</option>
+                <option value="led">5. LED + Resistor Pembatas</option>
+                <option value="motor">6. Kontrol Motor DC &amp; Potensio</option>
+                <option value="fuse_test">7. Uji Sekering Putus (Overload)</option>
+            </select>
+            <button class="btn btn-emerald" id="btnRecordLog" title="Catat pengukuran komponen terpilih">📝 Catat</button>
+            <button class="btn btn-primary" id="btnOpenLabSheet">📊 Praktikum (<span id="logCount">0</span>)</button>
+            <button class="btn btn-danger" id="btnReset" title="Bersihkan Kanvas">🗑️</button>
+        </div>
+    </header>
+
+    <!-- WORKSPACE -->
+    <div class="workspace">
+
+        <!-- LEFT PALETTE -->
+        <aside class="palette">
+            <div>
+                <div class="palette-title">Sumber Daya</div>
+                <div class="palette-grid">
+                    <button class="comp-btn" onclick="addComponent('battery')">
+                        <div class="icon-box">
+                            <svg width="40" height="24" viewBox="0 0 40 24">
+                                <rect x="4" y="4" width="28" height="16" rx="3" fill="#f59e0b" stroke="#b45309" stroke-width="1.2"/>
+                                <rect x="4" y="4" width="9" height="16" rx="2" fill="#1e293b"/>
+                                <rect x="32" y="8" width="4" height="8" rx="1" fill="#94a3b8"/>
+                                <rect x="6" y="6" width="24" height="3" rx="1" fill="rgba(255,255,255,0.4)"/>
+                            </svg>
+                        </div>
+                        <span class="label">Baterai DC</span>
+                        <span class="sub">1.5–24V</span>
+                    </button>
+                    <button class="comp-btn" onclick="addComponent('psu')">
+                        <div class="icon-box">
+                            <svg width="40" height="24" viewBox="0 0 40 26">
+                                <rect x="2" y="2" width="36" height="22" rx="3" fill="#475569" stroke="#1e293b" stroke-width="1.2"/>
+                                <rect x="6" y="6" width="20" height="9" rx="1.5" fill="#0f172a"/>
+                                <text x="16" y="13" fill="#38bdf8" font-size="6.5" font-weight="bold" text-anchor="middle" font-family="monospace">12V</text>
+                                <circle cx="31" cy="11" r="3.2" fill="#ef4444" stroke="#fff" stroke-width="0.6"/>
+                                <circle cx="10" cy="20" r="2" fill="#0f172a"/>
+                                <circle cx="18" cy="20" r="2" fill="#dc2626"/>
+                            </svg>
+                        </div>
+                        <span class="label">Power Supply</span>
+                        <span class="sub">0–30V DC</span>
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <div class="palette-title">Beban &amp; Output</div>
+                <div class="palette-grid">
+                    <button class="comp-btn" onclick="addComponent('lamp')">
+                        <div class="icon-box">
+                            <svg width="28" height="26" viewBox="0 0 28 28">
+                                <circle cx="14" cy="11" r="8" fill="#fef08a" stroke="#ca8a04" stroke-width="1.2"/>
+                                <path d="M11 12 Q14 5 17 12" fill="none" stroke="#b45309" stroke-width="1.5"/>
+                                <rect x="10" y="19" width="8" height="5" rx="1" fill="#94a3b8"/>
+                            </svg>
+                        </div>
+                        <span class="label">Lampu Pijar</span>
+                        <span class="sub">Beban 3D</span>
+                    </button>
+                    <button class="comp-btn" onclick="addComponent('led')">
+                        <div class="icon-box">
+                            <svg width="28" height="26" viewBox="0 0 28 28">
+                                <path d="M8 14 A6 6 0 0 1 20 14 L20 20 L8 20 Z" fill="#ef4444" stroke="#b91c1c" stroke-width="1"/>
+                                <circle cx="12" cy="11" r="1.8" fill="rgba(255,255,255,0.6)"/>
+                                <line x1="11" y1="20" x2="11" y2="26" stroke="#64748b" stroke-width="2"/>
+                                <line x1="17" y1="20" x2="17" y2="26" stroke="#64748b" stroke-width="2"/>
+                            </svg>
+                        </div>
+                        <span class="label">LED 3D</span>
+                        <span class="sub">Vf ~2V</span>
+                    </button>
+                    <button class="comp-btn" onclick="addComponent('buzzer')">
+                        <div class="icon-box">
+                            <svg width="28" height="26" viewBox="0 0 28 28">
+                                <circle cx="14" cy="14" r="10" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+                                <circle cx="14" cy="14" r="3.5" fill="#0f172a" stroke="#94a3b8"/>
+                            </svg>
+                        </div>
+                        <span class="label">Buzzer</span>
+                        <span class="sub">Suara</span>
+                    </button>
+                    <button class="comp-btn" onclick="addComponent('motor')">
+                        <div class="icon-box">
+                            <svg width="30" height="26" viewBox="0 0 32 24">
+                                <circle cx="16" cy="12" r="10" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
+                                <rect x="8" y="10.5" width="16" height="3" rx="1.5" fill="#0284c7"/>
+                                <circle cx="16" cy="12" r="2.5" fill="#0f172a"/>
+                            </svg>
+                        </div>
+                        <span class="label">Motor DC</span>
+                        <span class="sub">Baling-baling</span>
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <div class="palette-title">Pasif &amp; Proteksi</div>
+                <div class="palette-grid">
+                    <button class="comp-btn" onclick="addComponent('resistor')">
+                        <div class="icon-box">
+                            <svg width="40" height="22" viewBox="0 0 40 20">
+                                <line x1="0" y1="10" x2="40" y2="10" stroke="#64748b" stroke-width="2"/>
+                                <rect x="8" y="4" width="24" height="12" rx="4" fill="#fde68a" stroke="#b45309" stroke-width="1"/>
+                                <line x1="13" y1="4" x2="13" y2="16" stroke="#b91c1c" stroke-width="2.5"/>
+                                <line x1="19" y1="4" x2="19" y2="16" stroke="#1e293b" stroke-width="2.5"/>
+                                <line x1="25" y1="4" x2="25" y2="16" stroke="#ea580c" stroke-width="2.5"/>
+                            </svg>
+                        </div>
+                        <span class="label">Resistor</span>
+                        <span class="sub">4-Pita</span>
+                    </button>
+                    <button class="comp-btn" onclick="addComponent('potentiometer')">
+                        <div class="icon-box">
+                            <svg width="30" height="24" viewBox="0 0 30 24">
+                                <rect x="4" y="5" width="22" height="14" rx="3" fill="#0284c7" stroke="#0369a1"/>
+                                <circle cx="15" cy="12" r="5" fill="#f8fafc" stroke="#334155"/>
+                                <line x1="15" y1="12" x2="19" y2="8" stroke="#0f172a" stroke-width="2"/>
+                            </svg>
+                        </div>
+                        <span class="label">Potensio</span>
+                        <span class="sub">Variabel Ω</span>
+                    </button>
+                    <button class="comp-btn" onclick="addComponent('capacitor')">
+                        <div class="icon-box">
+                            <svg width="28" height="24" viewBox="0 0 28 24">
+                                <rect x="7" y="2" width="14" height="18" rx="3" fill="#2563eb" stroke="#1e40af"/>
+                                <rect x="17" y="2" width="3" height="18" fill="#cbd5e1"/>
+                            </svg>
+                        </div>
+                        <span class="label">Kapasitor</span>
+                        <span class="sub">Elko μF</span>
+                    </button>
+                    <button class="comp-btn" onclick="addComponent('fuse')">
+                        <div class="icon-box">
+                            <svg width="40" height="20" viewBox="0 0 40 20">
+                                <rect x="6" y="5" width="28" height="10" rx="2" fill="#e2e8f0" stroke="#64748b"/>
+                                <rect x="6" y="5" width="6" height="10" fill="#94a3b8"/>
+                                <rect x="28" y="5" width="6" height="10" fill="#94a3b8"/>
+                                <line x1="12" y1="10" x2="28" y2="10" stroke="#ef4444" stroke-width="1.5"/>
+                            </svg>
+                        </div>
+                        <span class="label">Sekering</span>
+                        <span class="sub">Fuse Kaca</span>
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <div class="palette-title">Kontrol &amp; Kabel</div>
+                <div class="palette-grid">
+                    <button class="comp-btn" onclick="addComponent('wire')">
+                        <div class="icon-box">
+                            <svg width="40" height="16" viewBox="0 0 40 16">
+                                <path d="M4 8 Q20 13 36 8" stroke="#ea580c" stroke-width="4" fill="none" stroke-linecap="round"/>
+                                <circle cx="4" cy="8" r="2.8" fill="#475569"/>
+                                <circle cx="36" cy="8" r="2.8" fill="#475569"/>
+                            </svg>
+                        </div>
+                        <span class="label">Kabel</span>
+                        <span class="sub">Lentur</span>
+                    </button>
+                    <button class="comp-btn" onclick="addComponent('switch')">
+                        <div class="icon-box">
+                            <svg width="40" height="20" viewBox="0 0 40 20">
+                                <circle cx="7" cy="14" r="3" fill="#475569"/>
+                                <circle cx="33" cy="14" r="3" fill="#475569"/>
+                                <line x1="9" y1="13" x2="29" y2="5" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                        <span class="label">Saklar</span>
+                        <span class="sub">SPST</span>
+                    </button>
+                    <button class="comp-btn" onclick="addComponent('spdt')">
+                        <div class="icon-box">
+                            <svg width="40" height="24" viewBox="0 0 40 24">
+                                <circle cx="7" cy="12" r="3" fill="#475569"/>
+                                <circle cx="33" cy="6" r="2.5" fill="#475569"/>
+                                <circle cx="33" cy="18" r="2.5" fill="#475569"/>
+                                <line x1="9" y1="12" x2="31" y2="6" stroke="#f59e0b" stroke-width="2.5"/>
+                            </svg>
+                        </div>
+                        <span class="label">Saklar Tukar</span>
+                        <span class="sub">SPDT 3-Pin</span>
+                    </button>
+                    <button class="comp-btn" onclick="addComponent('ammeter')">
+                        <div class="icon-box">
+                            <svg width="30" height="24" viewBox="0 0 30 24">
+                                <rect x="2" y="2" width="26" height="20" rx="4" fill="#0f172a" stroke="#2563eb" stroke-width="1.5"/>
+                                <text x="15" y="16" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="middle">A</text>
+                            </svg>
+                        </div>
+                        <span class="label">Amperemeter</span>
+                        <span class="sub">Seri LCD</span>
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <div class="palette-title">Alat Ukur Portabel</div>
+                <div class="palette-grid">
+                    <button class="comp-btn" onclick="toggleMeter('volt')">
+                        <div class="icon-box" style="font-weight:900;color:#2563eb;font-size:17px;">V</div>
+                        <span class="label">Voltmeter</span>
+                        <span class="sub">Probe ±</span>
+                    </button>
+                    <button class="comp-btn" onclick="toggleMeter('ohm')">
+                        <div class="icon-box" style="font-weight:900;color:#8b5cf6;font-size:17px;">Ω</div>
+                        <span class="label">Ohmmeter</span>
+                        <span class="sub">Probe Ω</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CANVAS -->
+        <main class="canvas-wrap bg-lablight" id="canvasWrap">
+            <div id="alertBanner">⚠️ <span id="alertText">Peringatan!</span></div>
+            <div id="toastContainer"></div>
+
+            <svg id="circuitCanvas">
+                <defs>
+                    <linearGradient id="gradBatteryBody" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#fde047"/>
+                        <stop offset="40%" stop-color="#f59e0b"/>
+                        <stop offset="100%" stop-color="#b45309"/>
+                    </linearGradient>
+                    <linearGradient id="gradBatteryCap" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#475569"/>
+                        <stop offset="50%" stop-color="#1e293b"/>
+                        <stop offset="100%" stop-color="#0f172a"/>
+                    </linearGradient>
+                    <linearGradient id="gradMetal" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#f8fafc"/>
+                        <stop offset="50%" stop-color="#cbd5e1"/>
+                        <stop offset="100%" stop-color="#64748b"/>
+                    </linearGradient>
+                    <linearGradient id="gradResistorBody" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#fef3c7"/>
+                        <stop offset="45%" stop-color="#fcd34d"/>
+                        <stop offset="100%" stop-color="#b45309"/>
+                    </linearGradient>
+                    <linearGradient id="gradGlass" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="rgba(255,255,255,0.85)"/>
+                        <stop offset="50%" stop-color="rgba(226,232,240,0.4)"/>
+                        <stop offset="100%" stop-color="rgba(148,163,184,0.45)"/>
+                    </linearGradient>
+                    <linearGradient id="gradCapBlue" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#1e40af"/>
+                        <stop offset="40%" stop-color="#3b82f6"/>
+                        <stop offset="85%" stop-color="#1d4ed8"/>
+                        <stop offset="100%" stop-color="#1e3a8a"/>
+                    </linearGradient>
+                    <filter id="drop3D" x="-30%" y="-30%" width="160%" height="160%">
+                        <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#0f172a" flood-opacity="0.22"/>
+                    </filter>
+                    <filter id="glowBulb" x="-80%" y="-80%" width="260%" height="260%">
+                        <feGaussianBlur stdDeviation="10" result="blur"/>
+                        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                </defs>
+
+                <g id="viewportGroup">
+                    <g id="wiresLayer"></g>
+                    <g id="componentsLayer"></g>
+                    <g id="currentLayer"></g>
+                    <g id="labelsLayer"></g>
+                    <g id="nodesLayer"></g>
+                    <g id="probesLayer"></g>
+                </g>
+            </svg>
+
+            <!-- BOTTOM FLOATING BAR -->
+            <div class="bottom-bar">
+                <div class="seg-group">
+                    <button class="seg-btn active" id="btnMode3D" onclick="setViewMode('realistic')">Realistis 3D</button>
+                    <button class="seg-btn" id="btnModeIEC" onclick="setViewMode('schematic')">Skematik IEC</button>
+                </div>
+                <div class="v-sep"></div>
+                <div class="seg-group">
+                    <button class="seg-btn active" id="btnFlowElec" onclick="setFlowMode('electron')">● Elektron</button>
+                    <button class="seg-btn" id="btnFlowConv" onclick="setFlowMode('conventional')">→ Konvensional</button>
+                    <button class="seg-btn" id="btnFlowOff" onclick="setFlowMode('off')">Sembunyi</button>
+                </div>
+                <div class="v-sep"></div>
+                <div class="seg-group">
+                    <button class="seg-btn active" id="btnBgLab" onclick="setCanvasBg('lablight')">Meja Lab</button>
+                    <button class="seg-btn" id="btnBgMili" onclick="setCanvasBg('milimeter')">Milimeter</button>
+                    <button class="seg-btn" id="btnBgWhite" onclick="setCanvasBg('whiteboard')">Papan Putih</button>
+                </div>
+                <div class="v-sep"></div>
+                <label style="font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer;color:#334155;">
+                    <input type="checkbox" id="chkValues" checked onchange="state.showValues=this.checked;render();"> Label
+                </label>
+                <label style="font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer;color:#334155;">
+                    <input type="checkbox" id="chkGrid" checked onchange="state.snapToGrid=this.checked;"> Snap
+                </label>
+            </div>
+        </main>
+
+        <!-- RIGHT INSPECTOR -->
+        <aside class="inspector">
+            <div class="insp-header">
+                <h2>Inspektor Komponen</h2>
+                <span class="badge" id="selectedBadge">KOSONG</span>
+            </div>
+
+            <div id="inspEmpty" class="card" style="text-align:center;color:#64748b;font-size:12px;padding:22px 12px;">
+                <div style="font-size:28px;margin-bottom:8px;">🖱️</div>
+                Klik komponen pada kanvas untuk mengatur nilai, memutar, duplikasi, atau menguji.<br><br>
+                <span style="font-size:10px;color:#94a3b8;">Pintasan: <b>R</b> Putar • <b>Del</b> Hapus • <b>Ctrl+Z</b> Undo</span>
+            </div>
+
+            <div id="inspContent" style="display:none;flex-direction:column;gap:10px;">
+                <div class="card">
+                    <div style="font-size:14px;font-weight:800;color:#0f172a;" id="propTitle">Komponen</div>
+                    <div id="propStatus" style="font-size:11px;font-weight:700;color:#10b981;">Status: Normal</div>
+                </div>
+
+                <!-- Slider Control -->
+                <div class="card" id="propSliderCard">
+                    <div class="slider-row">
+                        <label id="propLabel" style="font-size:11px;font-weight:700;">Nilai</label>
+                        <input type="number" id="propNumber" step="any">
+                    </div>
+                    <input type="range" id="propSlider">
+                    <div style="display:flex;justify-content:space-between;font-size:10px;color:#64748b;font-weight:600;">
+                        <span id="propMin">0</span>
+                        <span id="propMax">100</span>
+                    </div>
+                </div>
+
+                <!-- Wire Color Picker -->
+                <div class="card" id="wireColorCard" style="display:none;">
+                    <div style="font-size:11px;font-weight:700;">Warna Kabel</div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <div class="swatch" style="background:#ea580c;" onclick="setWireColor('#ea580c')"></div>
+                        <div class="swatch" style="background:#ef4444;" onclick="setWireColor('#ef4444')"></div>
+                        <div class="swatch" style="background:#0f172a;" onclick="setWireColor('#0f172a')"></div>
+                        <div class="swatch" style="background:#2563eb;" onclick="setWireColor('#2563eb')"></div>
+                        <div class="swatch" style="background:#10b981;" onclick="setWireColor('#10b981')"></div>
+                        <div class="swatch" style="background:#eab308;" onclick="setWireColor('#eab308')"></div>
+                    </div>
+                </div>
+
+                <!-- LED Color Picker -->
+                <div class="card" id="ledColorCard" style="display:none;">
+                    <div style="font-size:11px;font-weight:700;">Warna LED 3D</div>
+                    <div style="display:flex;gap:6px;">
+                        <button class="btn" style="flex:1;padding:4px;background:#ef4444;color:#fff;border:none;" onclick="setLedColor('#ef4444', 2.0)">Merah</button>
+                        <button class="btn" style="flex:1;padding:4px;background:#10b981;color:#fff;border:none;" onclick="setLedColor('#10b981', 2.2)">Hijau</button>
+                        <button class="btn" style="flex:1;padding:4px;background:#3b82f6;color:#fff;border:none;" onclick="setLedColor('#3b82f6', 3.0)">Biru</button>
+                        <button class="btn" style="flex:1;padding:4px;background:#eab308;color:#000;border:none;" onclick="setLedColor('#eab308', 2.1)">Kuning</button>
+                    </div>
+                </div>
+
+                <!-- Resistor Color Bands -->
+                <div class="card" id="resColorCard" style="display:none;">
+                    <div style="font-size:10px;font-weight:800;color:#b45309;text-transform:uppercase;">Kode Warna (4-Pita)</div>
+                    <div class="bands-row" id="resBandsList"></div>
+                </div>
+
+                <button class="btn btn-primary" id="btnSpecial" style="display:none;justify-content:center;padding:8px;"></button>
+
+                <div class="meas-grid">
+                    <div class="meas-box">
+                        <div class="lbl">Tegangan (V)</div>
+                        <div class="val" id="measV" style="color:#2563eb;">0.00 V</div>
+                    </div>
+                    <div class="meas-box">
+                        <div class="lbl">Arus (I)</div>
+                        <div class="val" id="measI" style="color:#059669;">0.00 mA</div>
+                    </div>
+                    <div class="meas-box" style="grid-column:span 2;">
+                        <div class="lbl">Daya (P = V × I)</div>
+                        <div class="val" id="measP" style="color:#d97706;">0.00 mW</div>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:6px;">
+                    <button class="btn" style="flex:1;" id="btnRotate">↻ Putar</button>
+                    <button class="btn" style="flex:1;" id="btnFlip">⇄ Polaritas</button>
+                    <button class="btn" style="flex:1;" id="btnDuplicate">⧉ Duplikat</button>
+                </div>
+                <button class="btn btn-danger" style="justify-content:center;" id="btnDelete">🗑️ Hapus Komponen</button>
+            </div>
+
+            <!-- PORTABLE METERS -->
+            <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px;">
+                <div class="meter-card" id="voltCard" style="display:none;">
+                    <div style="display:flex;justify-content:space-between;font-size:10px;color:#2563eb;font-weight:800;margin-bottom:4px;">
+                        <span>VOLTMETER DIGITAL</span><span>DC V</span>
+                    </div>
+                    <div class="lcd-screen volt" id="voltLCD">0.00 V</div>
+                    <div style="font-size:9px;color:#64748b;text-align:center;margin-top:4px;">Seret probe merah (+V) &amp; hitam (-V)</div>
+                </div>
+                <div class="meter-card" id="ohmCard" style="display:none;">
+                    <div style="display:flex;justify-content:space-between;font-size:10px;color:#8b5cf6;font-weight:800;margin-bottom:4px;">
+                        <span>OHMMETER DIGITAL</span><span>Ω</span>
+                    </div>
+                    <div class="lcd-screen ohm" id="ohmLCD">∞ Ω</div>
+                    <div style="font-size:9px;color:#64748b;text-align:center;margin-top:4px;">Ukur hambatan komponen</div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- MODAL LEMBAR PRAKTIKUM -->
+    <div class="modal-backdrop" id="labSheetModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 style="font-size:15px;font-weight:800;">📊 Lembar Praktikum &amp; Data Pengamatan DPK 2</h2>
+                <button class="btn btn-danger" onclick="document.getElementById('labSheetModal').style.display='none'">Tutup</button>
+            </div>
+            <div class="modal-body">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                    <span style="font-size:12px;color:#475569;">Bandingkan hasil simulasi dengan perhitungan teori Hukum Ohm (I = V / R) dan Daya (P = V × I).</span>
+                    <div style="display:flex;gap:8px;">
+                        <button class="btn btn-emerald" onclick="exportCSV()">⬇️ Ekspor CSV</button>
+                        <button class="btn" onclick="exportJSON()">⬇️ Ekspor JSON</button>
+                        <button class="btn btn-danger" onclick="clearLogs()">Kosongkan</button>
+                    </div>
+                </div>
+
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr><th>No</th><th>Komponen</th><th>V (Volt)</th><th>I (Ampere)</th><th>R (Ohm)</th><th>P (Watt)</th><th>I Teori (V/R)</th></tr>
+                        </thead>
+                        <tbody id="logTableBody">
+                            <tr><td colspan="7" style="color:#64748b;">Belum ada data. Pilih komponen lalu klik <b>"Catat"</b>.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <div style="font-size:12px;font-weight:700;color:#2563eb;">Grafik Perbandingan Daya (W)</div>
+                    <canvas id="labChart" width="780" height="165" style="width:100%;height:165px;background:#f8fafc;border-radius:8px;border:1px solid #cbd5e1;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        const GRID = 40;
+        const SNAP_DIST = 24;
+
+        const RESISTOR_COLORS = [
+            { name: 'Hitam', hex: '#1e293b', text: '#fff' },
+            { name: 'Coklat', hex: '#78350f', text: '#fff' },
+            { name: 'Merah', hex: '#dc2626', text: '#fff' },
+            { name: 'Jingga', hex: '#f97316', text: '#fff' },
+            { name: 'Kuning', hex: '#eab308', text: '#000' },
+            { name: 'Hijau', hex: '#16a34a', text: '#fff' },
+            { name: 'Biru', hex: '#2563eb', text: '#fff' },
+            { name: 'Ungu', hex: '#9333ea', text: '#fff' },
+            { name: 'Abu', hex: '#64748b', text: '#fff' },
+            { name: 'Putih', hex: '#f8fafc', text: '#000' }
+        ];
+
+        const state = {
+            components: [], nodes: {}, nextCompId: 1, nextNodeId: 1,
+            selectedId: null, viewMode: 'realistic', flowMode: 'electron',
+            showValues: true, snapToGrid: true, playing: true, zoom: 1,
+            dragging: null,
+            voltmeter: { active: false, pos: { x: 200, y: 100 }, neg: { x: 340, y: 100 } },
+            ohmmeter: { active: false, pos: { x: 200, y: 200 }, neg: { x: 340, y: 200 } },
+            nodeVoltages: {}, animOffset: 0, motorAngle: 0,
+            logs: [], history: [], redoStack: []
+        };
+
+        const svg = document.getElementById('circuitCanvas');
+        const viewportGroup = document.getElementById('viewportGroup');
+        const wiresLayer = document.getElementById('wiresLayer');
+        const componentsLayer = document.getElementById('componentsLayer');
+        const currentLayer = document.getElementById('currentLayer');
+        const labelsLayer = document.getElementById('labelsLayer');
+        const nodesLayer = document.getElementById('nodesLayer');
+        const probesLayer = document.getElementById('probesLayer');
+
+        function el(tag, attrs = {}) {
+            const node = document.createElementNS(SVG_NS, tag);
+            for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+            return node;
+        }
+        function snap(v) { return state.snapToGrid ? Math.round(v / GRID) * GRID : v; }
+
+        function toast(msg) {
+            const c = document.getElementById('toastContainer');
+            const t = document.createElement('div');
+            t.className = 'toast'; t.textContent = msg;
+            c.appendChild(t);
+            setTimeout(() => t.remove(), 2200);
+        }
+
+        function saveHistory() {
+            state.history.push(JSON.stringify({ components: state.components, nodes: state.nodes, nextCompId: state.nextCompId, nextNodeId: state.nextNodeId }));
+            if (state.history.length > 25) state.history.shift();
+            state.redoStack = [];
+            updateUndoBtns();
+        }
+        function undo() {
+            if (!state.history.length) return;
+            state.redoStack.push(JSON.stringify({ components: state.components, nodes: state.nodes, nextCompId: state.nextCompId, nextNodeId: state.nextNodeId }));
+            const prev = JSON.parse(state.history.pop());
+            Object.assign(state, prev); state.selectedId = null;
+            solveCircuit(); updateInspector(); render(); updateUndoBtns(); toast('Undo berhasil');
+        }
+        function redo() {
+            if (!state.redoStack.length) return;
+            state.history.push(JSON.stringify({ components: state.components, nodes: state.nodes, nextCompId: state.nextCompId, nextNodeId: state.nextNodeId }));
+            const nxt = JSON.parse(state.redoStack.pop());
+            Object.assign(state, nxt); state.selectedId = null;
+            solveCircuit(); updateInspector(); render(); updateUndoBtns(); toast('Redo berhasil');
+        }
+        function updateUndoBtns() {
+            document.getElementById('btnUndo').disabled = !state.history.length;
+            document.getElementById('btnRedo').disabled = !state.redoStack.length;
+        }
+
+        function setZoom(delta) {
+            state.zoom = Math.min(2, Math.max(0.5, +(state.zoom + delta).toFixed(2)));
+            viewportGroup.setAttribute('transform', `scale(${state.zoom})`);
+            document.getElementById('zoomLabel').textContent = Math.round(state.zoom * 100) + '%';
+        }
+        function resetZoom() { state.zoom = 1; viewportGroup.setAttribute('transform', 'scale(1)'); document.getElementById('zoomLabel').textContent = '100%'; }
+        function togglePlay() {
+            state.playing = !state.playing;
+            const b = document.getElementById('btnPlayPause');
+            b.textContent = state.playing ? '⏸' : '▶';
+            b.classList.toggle('active', state.playing);
+            toast(state.playing ? 'Simulasi berjalan' : 'Simulasi dijeda');
+        }
+
+        function createNode(x, y) {
+            const id = 'n' + (state.nextNodeId++);
+            state.nodes[id] = { id, x: snap(x), y: snap(y) };
+            return id;
+        }
+        function getNearbyNode(x, y, exclude = null) {
+            for (const id in state.nodes) {
+                if (id === exclude) continue;
+                if (Math.hypot(state.nodes[id].x - x, state.nodes[id].y - y) < SNAP_DIST) return id;
+            }
+            return null;
+        }
+        function mergeNodes(keepId, remId) {
+            if (keepId === remId) return;
+            state.components.forEach(c => {
+                if (c.n1 === remId) c.n1 = keepId;
+                if (c.n2 === remId) c.n2 = keepId;
+                if (c.n3 === remId) c.n3 = keepId;
+            });
+            delete state.nodes[remId];
+            toast('Terminal terhubung');
+        }
+        function cleanupNodes() {
+            const used = new Set();
+            state.components.forEach(c => { used.add(c.n1); used.add(c.n2); if (c.n3) used.add(c.n3); });
+            for (const id in state.nodes) if (!used.has(id)) delete state.nodes[id];
+        }
+
+        function getResistorBands(ohms) {
+            let val = Math.max(1, Math.round(ohms));
+            let s = val.toString();
+            let d1 = parseInt(s[0]), d2 = s.length > 1 ? parseInt(s[1]) : 0, mult = s.length > 2 ? s.length - 2 : 0;
+            if (val < 10) { d1 = 0; d2 = val; mult = 0; }
+            return [RESISTOR_COLORS[d1] || RESISTOR_COLORS[1], RESISTOR_COLORS[d2] || RESISTOR_COLORS[0], RESISTOR_COLORS[mult] || RESISTOR_COLORS[0], { name: 'Emas', hex: '#d4af37', text: '#000' }];
+        }
+
+        function addComponent(type, custom = null, skipHistory = false) {
+            if (!skipHistory) saveHistory();
+            const rect = svg.getBoundingClientRect();
+            const cx = custom?.x ?? snap((rect.width / 2) / state.zoom + (Math.random() * 80 - 40));
+            const cy = custom?.y ?? snap((rect.height / 2) / state.zoom + (Math.random() * 80 - 40));
+            const n1 = custom?.n1 ?? createNode(cx - GRID, cy);
+            const n2 = custom?.n2 ?? createNode(cx + GRID, cy);
+            const id = 'c' + (state.nextCompId++);
+            const comp = { id, type, n1, n2, current: 0, voltageDrop: 0, power: 0, blown: false };
+
+            switch (type) {
+                case 'battery': comp.value = custom?.value ?? 9; break;
+                case 'psu': comp.value = custom?.value ?? 12; break;
+                case 'resistor': comp.value = custom?.value ?? 100; break;
+                case 'potentiometer': comp.maxValue = custom?.maxValue ?? 100; comp.percent = custom?.percent ?? 50; break;
+                case 'lamp': comp.value = custom?.value ?? 10; break;
+                case 'led': comp.value = 15; comp.vf = custom?.vf ?? 2.0; comp.color = custom?.color ?? '#ef4444'; comp.maxCurrent = 0.05; break;
+                case 'buzzer': comp.value = custom?.value ?? 30; break;
+                case 'motor': comp.value = custom?.value ?? 15; break;
+                case 'capacitor': comp.value = custom?.value ?? 100; break;
+                case 'switch': comp.closed = custom?.closed ?? false; break;
+                case 'spdt': comp.n3 = custom?.n3 ?? createNode(state.nodes[n2].x, state.nodes[n2].y + GRID); comp.pos = custom?.pos ?? 1; break;
+                case 'fuse': comp.maxCurrent = custom?.maxCurrent ?? 1.5; comp.blown = false; break;
+                case 'ammeter': comp.value = 0.005; break;
+                case 'wire': comp.value = 0.001; comp.color = custom?.color ?? '#ea580c'; break;
+            }
+            state.components.push(comp);
+            state.selectedId = id;
+            solveCircuit(); updateInspector(); render();
+        }
+
+        function solveLinear(A, b) {
+            const n = b.length;
+            const M = A.map((r, i) => [...r, b[i]]);
+            for (let i = 0; i < n; i++) {
+                let maxR = i;
+                for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[maxR][i])) maxR = k;
+                [M[i], M[maxR]] = [M[maxR], M[i]];
+                if (Math.abs(M[i][i]) < 1e-12) continue;
+                for (let k = i + 1; k < n; k++) {
+                    const f = M[k][i] / M[i][i];
+                    for (let j = i; j <= n; j++) M[k][j] -= f * M[i][j];
+                }
+            }
+            const x = new Array(n).fill(0);
+            for (let i = n - 1; i >= 0; i--) {
+                if (Math.abs(M[i][i]) < 1e-12) continue;
+                let s = M[i][n];
+                for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j];
+                x[i] = s / M[i][i];
+            }
+            return x;
+        }
+
+        function getCompResistance(c) {
+            if (c.blown) return 1e9;
+            if (c.type === 'wire') return 0.005;
+            if (c.type === 'ammeter') return 0.01;
+            if (c.type === 'switch') return c.closed ? 0.005 : 1e9;
+            if (c.type === 'fuse') return c.blown ? 1e9 : 0.01;
+            if (c.type === 'capacitor') return 1e7;
+            if (c.type === 'potentiometer') return Math.max(0.5, (c.maxValue * c.percent) / 100);
+            if (c.type === 'led') {
+                const v1 = state.nodeVoltages[c.n1] || 0, v2 = state.nodeVoltages[c.n2] || 0;
+                return (v1 - v2 >= 0) ? 20 : 1e7;
+            }
+            return Math.max(0.1, c.value || 10);
+        }
+
+        function solveCircuit() {
+            const nodeIds = Object.keys(state.nodes);
+            state.components.forEach(c => { c.current = 0; c.voltageDrop = 0; c.power = 0; });
+            if (!nodeIds.length) return;
+
+            const ground = nodeIds[0], nIdx = {}; let idx = 0;
+            nodeIds.forEach(id => { if (id !== ground) nIdx[id] = idx++; });
+            const numN = idx;
+            const sources = state.components.filter(c => c.type === 'battery' || c.type === 'psu');
+            const size = numN + sources.length;
+            if (!size) return;
+
+            const A = Array.from({ length: size }, () => new Array(size).fill(0));
+            const b = new Array(size).fill(0);
+            const stampR = (nA, nB, R) => {
+                const G = 1 / R, i1 = nIdx[nA], i2 = nIdx[nB];
+                if (i1 !== undefined) A[i1][i1] += G;
+                if (i2 !== undefined) A[i2][i2] += G;
+                if (i1 !== undefined && i2 !== undefined) { A[i1][i2] -= G; A[i2][i1] -= G; }
+            };
+
+            state.components.forEach(c => {
+                if (c.type === 'battery' || c.type === 'psu') return;
+                if (c.type === 'spdt') { stampR(c.n1, c.pos === 1 ? c.n2 : c.n3, 0.005); stampR(c.n1, c.pos === 1 ? c.n3 : c.n2, 1e9); return; }
+                stampR(c.n1, c.n2, getCompResistance(c));
+            });
+            for (let i = 0; i < numN; i++) A[i][i] += 1e-11;
+
+            sources.forEach((s, k) => {
+                const r = numN + k, i1 = nIdx[s.n1], i2 = nIdx[s.n2];
+                if (i2 !== undefined) { A[i2][r] += 1; A[r][i2] += 1; }
+                if (i1 !== undefined) { A[i1][r] -= 1; A[r][i1] -= 1; }
+                b[r] = s.value;
+            });
+
+            const x = solveLinear(A, b);
+            state.nodeVoltages = { [ground]: 0 };
+            nodeIds.forEach(id => { if (id !== ground) state.nodeVoltages[id] = x[nIdx[id]] || 0; });
+
+            let alertMsg = '', needResolve = false;
+            sources.forEach((s, k) => {
+                const I = x[numN + k] || 0;
+                s.current = -I; s.voltageDrop = s.value; s.power = Math.abs(s.value * I);
+                if (Math.abs(I) > 15) alertMsg = 'HUBUNG SINGKAT (Short Circuit)! Periksa rangkaian Anda.';
+            });
+            state.components.forEach(c => {
+                if (c.type === 'battery' || c.type === 'psu') return;
+                const v1 = state.nodeVoltages[c.n1] || 0;
+                const v2 = state.nodeVoltages[c.type === 'spdt' ? (c.pos === 1 ? c.n2 : c.n3) : c.n2] || 0;
+                const vDrop = v1 - v2, R = c.type === 'spdt' ? 0.005 : getCompResistance(c);
+                c.voltageDrop = Math.abs(vDrop); c.current = vDrop / R; c.power = Math.abs(vDrop * c.current);
+                if (c.type === 'fuse' && !c.blown && Math.abs(c.current) > c.maxCurrent) { c.blown = true; alertMsg = `SEKERING PUTUS! Arus > ${c.maxCurrent} A.`; needResolve = true; }
+                if (c.type === 'led' && !c.blown && c.current > c.maxCurrent * 2.5) { c.blown = true; alertMsg = 'LED TERBAKAR! Tambahkan Resistor pembatas.'; needResolve = true; }
+            });
+            if (needResolve) solveCircuit();
+
+            const banner = document.getElementById('alertBanner');
+            if (alertMsg) { document.getElementById('alertText').textContent = alertMsg; banner.style.display = 'flex'; }
+            else banner.style.display = 'none';
+            updateMeters();
+        }
+
+        function updateMeters() {
+            if (state.voltmeter.active) {
+                const a = getNearbyNode(state.voltmeter.pos.x, state.voltmeter.pos.y);
+                const b = getNearbyNode(state.voltmeter.neg.x, state.voltmeter.neg.y);
+                document.getElementById('voltLCD').textContent = (a && b) ? `${((state.nodeVoltages[a] || 0) - (state.nodeVoltages[b] || 0)).toFixed(2)} V` : '--- V';
+            }
+            if (state.ohmmeter.active) {
+                const a = getNearbyNode(state.ohmmeter.pos.x, state.ohmmeter.pos.y);
+                const b = getNearbyNode(state.ohmmeter.neg.x, state.ohmmeter.neg.y);
+                let out = '∞ Ω';
+                if (a && b) {
+                    const comp = state.components.find(c => (c.n1 === a && c.n2 === b) || (c.n1 === b && c.n2 === a));
+                    if (comp) { const r = getCompResistance(comp); out = r > 1e6 ? '∞ Ω' : `${r.toFixed(1)} Ω`; }
+                }
+                document.getElementById('ohmLCD').textContent = out;
+            }
+        }
+
+        function render() {
+            wiresLayer.innerHTML = ''; componentsLayer.innerHTML = '';
+            labelsLayer.innerHTML = ''; nodesLayer.innerHTML = ''; probesLayer.innerHTML = '';
+
+            state.components.forEach(c => {
+                const n1 = state.nodes[c.n1], n2 = state.nodes[c.n2];
+                if (!n1 || !n2) return;
+                const isSel = c.id === state.selectedId;
+                const dx = n2.x - n1.x, dy = n2.y - n1.y;
+                const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+                const mx = (n1.x + n2.x) / 2, my = (n1.y + n2.y) / 2;
+
+                const g = el('g', { class: `comp-group ${isSel ? 'selected-glow' : ''}` });
+
+                if (c.type === 'wire') {
+                    const pathD = `M ${n1.x} ${n1.y} Q ${mx} ${my + 6} ${n2.x} ${n2.y}`;
+                    g.appendChild(el('path', { d: pathD, stroke: 'rgba(15,23,42,0.18)', 'stroke-width': 8, fill: 'none', 'stroke-linecap': 'round', transform: 'translate(0,2.5)' }));
+                    g.appendChild(el('path', { d: pathD, stroke: isSel ? '#2563eb' : (c.color || '#ea580c'), 'stroke-width': state.viewMode === 'realistic' ? 6 : 3, fill: 'none', 'stroke-linecap': 'round' }));
+                    if (state.viewMode === 'realistic') g.appendChild(el('path', { d: pathD, stroke: 'rgba(255,255,255,0.45)', 'stroke-width': 1.5, fill: 'none', 'stroke-linecap': 'round', transform: 'translate(0,-1.5)' }));
+                    wiresLayer.appendChild(g);
+                } else {
+                    if (c.type === 'spdt' && c.n3 && state.nodes[c.n3]) {
+                        const n3 = state.nodes[c.n3];
+                        g.appendChild(el('line', { x1: mx, y1: my, x2: n3.x, y2: n3.y, stroke: '#64748b', 'stroke-width': 3.5 }));
+                    }
+                    g.appendChild(el('line', { x1: n1.x, y1: n1.y, x2: n2.x, y2: n2.y, stroke: isSel ? '#2563eb' : '#64748b', 'stroke-width': 4, 'stroke-linecap': 'round' }));
+
+                    const body = el('g', { transform: `translate(${mx},${my}) rotate(${angle})`, filter: state.viewMode === 'realistic' ? 'url(#drop3D)' : '' });
+                    if (state.viewMode === 'realistic') draw3D(body, c); else drawIEC(body, c);
+                    g.appendChild(body);
+                    componentsLayer.appendChild(g);
+                }
+
+                g.addEventListener('pointerdown', (e) => {
+                    e.stopPropagation();
+                    if (c.type === 'switch' && state.selectedId === c.id) { c.closed = !c.closed; solveCircuit(); updateInspector(); render(); return; }
+                    if (c.type === 'spdt' && state.selectedId === c.id) { c.pos = c.pos === 1 ? 2 : 1; solveCircuit(); updateInspector(); render(); return; }
+                    state.selectedId = c.id;
+                    const pt = getPt(e);
+                    state.dragging = { type: 'comp', id: c.id, sx: pt.x, sy: pt.y, n1s: { x: n1.x, y: n1.y }, n2s: { x: n2.x, y: n2.y }, n3s: c.n3 ? { x: state.nodes[c.n3].x, y: state.nodes[c.n3].y } : null };
+                    updateInspector(); render();
+                });
+
+                if (state.showValues && c.type !== 'wire') {
+                    let txt = '';
+                    if (c.type === 'battery' || c.type === 'psu') txt = `${c.value}V`;
+                    else if (c.type === 'resistor') txt = `${c.value}Ω`;
+                    else if (c.type === 'potentiometer') txt = `${Math.round(c.maxValue * c.percent / 100)}Ω`;
+                    else if (c.type === 'lamp') txt = `${c.value}Ω`;
+                    else if (c.type === 'ammeter') txt = `${(Math.abs(c.current) * 1000).toFixed(0)}mA`;
+                    else if (c.type === 'fuse') txt = c.blown ? 'PUTUS' : `${c.maxCurrent}A`;
+                    else if (c.type === 'led') txt = c.blown ? 'TERBAKAR' : `${(c.current * 1000).toFixed(0)}mA`;
+                    if (txt) {
+                        const t = el('text', { x: mx, y: my - 28, 'text-anchor': 'middle', fill: c.blown ? '#dc2626' : '#0f172a', 'font-size': '11', 'font-weight': 'bold', 'font-family': 'monospace' });
+                        t.textContent = txt; labelsLayer.appendChild(t);
+                    }
+                }
+            });
+
+            for (const id in state.nodes) {
+                const n = state.nodes[id];
+                const dot = el('circle', { cx: n.x, cy: n.y, r: 6.5, fill: '#ffffff', stroke: '#2563eb', 'stroke-width': 2.2, class: 'terminal-node' });
+                dot.addEventListener('pointerdown', (e) => { e.stopPropagation(); state.dragging = { type: 'node', id }; });
+                nodesLayer.appendChild(dot);
+            }
+
+            if (state.voltmeter.active) { drawProbe('v_pos', state.voltmeter.pos, '#ef4444', '+V'); drawProbe('v_neg', state.voltmeter.neg, '#0f172a', '-V'); }
+            if (state.ohmmeter.active) { drawProbe('o_pos', state.ohmmeter.pos, '#8b5cf6', 'Ω'); drawProbe('o_neg', state.ohmmeter.neg, '#334155', 'Ω'); }
+        }
+
+        function drawProbe(id, pos, color, lbl) {
+            const g = el('g', { class: 'probe-handle' });
+            g.appendChild(el('line', { x1: pos.x, y1: pos.y, x2: pos.x + 14, y2: pos.y - 32, stroke: color, 'stroke-width': 7, 'stroke-linecap': 'round' }));
+            g.appendChild(el('circle', { cx: pos.x, cy: pos.y, r: 7, fill: color, stroke: '#fff', 'stroke-width': 2 }));
+            const t = el('text', { x: pos.x + 22, y: pos.y - 26, fill: color, 'font-size': '12', 'font-weight': 'bold' }); t.textContent = lbl;
+            g.appendChild(t);
+            g.addEventListener('pointerdown', (e) => { e.stopPropagation(); state.dragging = { type: 'probe', id }; });
+            probesLayer.appendChild(g);
+        }
+
+        function draw3D(g, c) {
+            if (c.type === 'battery') {
+                g.appendChild(el('rect', { x: -28, y: -15, width: 56, height: 30, rx: 5, fill: 'url(#gradBatteryBody)', stroke: '#b45309', 'stroke-width': 1.5 }));
+                g.appendChild(el('rect', { x: -28, y: -15, width: 18, height: 30, rx: 3, fill: 'url(#gradBatteryCap)' }));
+                g.appendChild(el('rect', { x: 28, y: -7, width: 6, height: 14, rx: 2, fill: 'url(#gradMetal)' }));
+                g.appendChild(el('rect', { x: -24, y: -12, width: 48, height: 5, rx: 2, fill: 'rgba(255,255,255,0.4)' }));
+                const tp = el('text', { x: 15, y: 5, fill: '#78350f', 'font-size': '14', 'font-weight': 'bold' }); tp.textContent = '+';
+                const tn = el('text', { x: -22, y: 5, fill: '#fff', 'font-size': '14', 'font-weight': 'bold' }); tn.textContent = '-';
+                g.appendChild(tp); g.appendChild(tn);
+            } else if (c.type === 'psu') {
+                g.appendChild(el('rect', { x: -32, y: -22, width: 64, height: 44, rx: 6, fill: '#334155', stroke: '#0f172a', 'stroke-width': 1.5 }));
+                g.appendChild(el('rect', { x: -26, y: -16, width: 34, height: 18, rx: 2, fill: '#020617', stroke: '#475569' }));
+                const txt = el('text', { x: -9, y: -3, fill: '#38bdf8', 'font-size': '11', 'font-weight': 'bold', 'text-anchor': 'middle', 'font-family': 'monospace' });
+                txt.textContent = `${c.value}V`; g.appendChild(txt);
+                g.appendChild(el('circle', { cx: 19, cy: -6, r: 7, fill: '#1e293b', stroke: '#ef4444', 'stroke-width': 2 }));
+                g.appendChild(el('circle', { cx: -14, cy: 13, r: 4, fill: '#020617', stroke: '#94a3b8' }));
+                g.appendChild(el('circle', { cx: 14, cy: 13, r: 4, fill: '#dc2626', stroke: '#fca5a5' }));
+            } else if (c.type === 'resistor') {
+                g.appendChild(el('rect', { x: -26, y: -10, width: 52, height: 20, rx: 7, fill: 'url(#gradResistorBody)', stroke: '#92400e', 'stroke-width': 1 }));
+                getResistorBands(c.value).forEach((b, i) => g.appendChild(el('rect', { x: [-16, -6, 4, 15][i], y: -10, width: 4.5, height: 20, fill: b.hex })));
+                g.appendChild(el('rect', { x: -22, y: -7, width: 44, height: 4, rx: 2, fill: 'rgba(255,255,255,0.45)' }));
+            } else if (c.type === 'potentiometer') {
+                g.appendChild(el('rect', { x: -20, y: -16, width: 40, height: 32, rx: 4, fill: '#0284c7', stroke: '#0369a1', 'stroke-width': 1.5 }));
+                g.appendChild(el('circle', { cx: 0, cy: 0, r: 11, fill: 'url(#gradMetal)', stroke: '#0f172a' }));
+                g.appendChild(el('line', { x1: 0, y1: 0, x2: 0, y2: -9, stroke: '#0f172a', 'stroke-width': 3, 'stroke-linecap': 'round', transform: `rotate(${(c.percent / 100) * 240 - 120})` }));
+            } else if (c.type === 'lamp') {
+                const br = Math.min(1, c.power / 8);
+                if (br > 0.03) g.appendChild(el('circle', { cx: 0, cy: -14, r: 18 + br * 22, fill: '#fde047', opacity: 0.28 + br * 0.65, filter: 'url(#glowBulb)' }));
+                g.appendChild(el('circle', { cx: 0, cy: -14, r: 15, fill: br > 0.05 ? '#fef08a' : 'url(#gradGlass)', stroke: '#94a3b8', 'stroke-width': 1.5 }));
+                g.appendChild(el('rect', { x: -8, y: -2, width: 16, height: 10, rx: 2, fill: 'url(#gradMetal)' }));
+                g.appendChild(el('path', { d: 'M -6 -12 Q 0 -24 6 -12', fill: 'none', stroke: br > 0.08 ? '#ea580c' : '#64748b', 'stroke-width': 2 }));
+            } else if (c.type === 'led') {
+                const on = !c.blown && c.current > 0.005;
+                if (on) g.appendChild(el('circle', { cx: 0, cy: -10, r: 16 + Math.min(18, c.current * 400), fill: c.color, opacity: 0.45, filter: 'url(#glowBulb)' }));
+                g.appendChild(el('path', { d: 'M -10 -4 A 10 10 0 0 1 10 -4 L 10 6 L -10 6 Z', fill: c.blown ? '#475569' : c.color, opacity: on ? 1 : 0.72, stroke: '#fff', 'stroke-width': 1 }));
+                if (c.blown) { const xT = el('text', { x: 0, y: -2, fill: '#fff', 'font-size': '14', 'font-weight': 'bold', 'text-anchor': 'middle' }); xT.textContent = '✕'; g.appendChild(xT); }
+            } else if (c.type === 'buzzer') {
+                g.appendChild(el('circle', { cx: 0, cy: 0, r: 16, fill: '#1e293b', stroke: '#475569', 'stroke-width': 2 }));
+                g.appendChild(el('circle', { cx: 0, cy: 0, r: 5, fill: '#020617', stroke: '#94a3b8' }));
+                if (Math.abs(c.current) > 0.05) g.appendChild(el('circle', { cx: 0, cy: 0, r: 21 + Math.sin(Date.now() / 60) * 4, fill: 'none', stroke: '#2563eb', 'stroke-width': 2, 'stroke-dasharray': '4 4' }));
+            } else if (c.type === 'motor') {
+                g.appendChild(el('circle', { cx: 0, cy: 0, r: 18, fill: 'url(#gradMetal)', stroke: '#475569', 'stroke-width': 2 }));
+                const blade = el('g', { transform: `rotate(${state.motorAngle * (c.current >= 0 ? 1 : -1) * Math.min(3, Math.abs(c.current) * 3)})` });
+                blade.appendChild(el('rect', { x: -16, y: -3, width: 32, height: 6, rx: 3, fill: '#2563eb' }));
+                blade.appendChild(el('rect', { x: -3, y: -16, width: 6, height: 32, rx: 3, fill: '#2563eb' }));
+                g.appendChild(blade); g.appendChild(el('circle', { cx: 0, cy: 0, r: 4, fill: '#0f172a' }));
+            } else if (c.type === 'capacitor') {
+                g.appendChild(el('rect', { x: -14, y: -22, width: 28, height: 32, rx: 4, fill: 'url(#gradCapBlue)', stroke: '#1e3a8a', 'stroke-width': 1 }));
+                g.appendChild(el('rect', { x: 6, y: -22, width: 5, height: 32, fill: '#cbd5e1' }));
+            } else if (c.type === 'fuse') {
+                g.appendChild(el('rect', { x: -22, y: -9, width: 44, height: 18, rx: 3, fill: 'url(#gradGlass)', stroke: '#64748b' }));
+                g.appendChild(el('rect', { x: -22, y: -9, width: 9, height: 18, fill: 'url(#gradMetal)' }));
+                g.appendChild(el('rect', { x: 13, y: -9, width: 9, height: 18, fill: 'url(#gradMetal)' }));
+                if (!c.blown) g.appendChild(el('path', { d: 'M -13 0 Q -6 -5 0 0 T 13 0', stroke: '#ef4444', 'stroke-width': 2, fill: 'none' }));
+            } else if (c.type === 'switch') {
+                g.appendChild(el('circle', { cx: -16, cy: 0, r: 4.5, fill: '#64748b' }));
+                g.appendChild(el('circle', { cx: 16, cy: 0, r: 4.5, fill: '#64748b' }));
+                g.appendChild(el('line', { x1: -16, y1: 0, x2: c.closed ? 16 : 12, y2: c.closed ? 0 : -18, stroke: c.closed ? '#10b981' : '#ef4444', 'stroke-width': 4.5, 'stroke-linecap': 'round' }));
+            } else if (c.type === 'spdt') {
+                g.appendChild(el('rect', { x: -16, y: -12, width: 32, height: 24, rx: 4, fill: '#1e293b', stroke: '#475569' }));
+                g.appendChild(el('line', { x1: -12, y1: 0, x2: 12, y2: c.pos === 1 ? -7 : 7, stroke: '#f59e0b', 'stroke-width': 4, 'stroke-linecap': 'round' }));
+            } else if (c.type === 'ammeter') {
+                g.appendChild(el('rect', { x: -20, y: -16, width: 40, height: 32, rx: 5, fill: '#0f172a', stroke: '#2563eb', 'stroke-width': 2 }));
+                g.appendChild(el('rect', { x: -15, y: -10, width: 30, height: 14, rx: 2, fill: '#1e293b' }));
+                const t = el('text', { x: 0, y: 1, fill: '#38bdf8', 'font-size': '9', 'font-weight': 'bold', 'text-anchor': 'middle', 'font-family': 'monospace' });
+                t.textContent = `${(Math.abs(c.current) * 1000).toFixed(0)}mA`; g.appendChild(t);
+            }
+        }
+
+        function drawIEC(g, c) {
+            if (c.type === 'battery' || c.type === 'psu') {
+                g.appendChild(el('rect', { x: -10, y: -16, width: 20, height: 32, fill: '#ffffff' }));
+                g.appendChild(el('line', { x1: -5, y1: -8, x2: -5, y2: 8, stroke: '#0f172a', 'stroke-width': 3 }));
+                g.appendChild(el('line', { x1: 5, y1: -16, x2: 5, y2: 16, stroke: '#0f172a', 'stroke-width': 2 }));
+            } else if (c.type === 'resistor' || c.type === 'potentiometer') {
+                g.appendChild(el('rect', { x: -20, y: -8, width: 40, height: 16, fill: '#ffffff', stroke: '#2563eb', 'stroke-width': 2 }));
+            } else {
+                g.appendChild(el('circle', { cx: 0, cy: 0, r: 14, fill: '#ffffff', stroke: '#2563eb', 'stroke-width': 2 }));
+                const t = el('text', { x: 0, y: 5, fill: '#0f172a', 'font-size': '11', 'font-weight': 'bold', 'text-anchor': 'middle' });
+                t.textContent = c.type.slice(0, 1).toUpperCase(); g.appendChild(t);
+            }
+        }
+
+        function animate() {
+            if (state.playing) {
+                state.animOffset = (state.animOffset + 0.014) % 1;
+                state.motorAngle = (state.motorAngle + 5) % 360;
+            }
+            currentLayer.innerHTML = '';
+            if (state.flowMode !== 'off') {
+                state.components.forEach(c => {
+                    if (Math.abs(c.current) < 0.005) return;
+                    const n1 = state.nodes[c.n1], n2 = state.nodes[c.n2]; if (!n1 || !n2) return;
+                    const isElec = state.flowMode === 'electron';
+                    const dir = (c.current >= 0 ? 1 : -1) * (isElec ? -1 : 1);
+                    const speed = Math.min(3.5, Math.abs(c.current) * 1.2 + 0.25);
+                    const cnt = Math.max(1, Math.floor(Math.hypot(n2.x - n1.x, n2.y - n1.y) / 38));
+                    for (let i = 0; i < cnt; i++) {
+                        const t = (i / cnt + (state.animOffset * speed * dir) + 10) % 1;
+                        const px = n1.x + (n2.x - n1.x) * t, py = n1.y + (n2.y - n1.y) * t;
+                        if (isElec) currentLayer.appendChild(el('circle', { cx: px, cy: py, r: 3.5, fill: '#2563eb', stroke: '#fff', 'stroke-width': 1 }));
+                        else {
+                            const ang = Math.atan2(n2.y - n1.y, n2.x - n1.x) * 180 / Math.PI + (dir < 0 ? 180 : 0);
+                            currentLayer.appendChild(el('polygon', { points: '-4,-3 5,0 -4,3', fill: '#ef4444', transform: `translate(${px},${py}) rotate(${ang})` }));
+                        }
+                    }
+                });
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function getPt(e) {
+            const r = svg.getBoundingClientRect();
+            return { x: (e.clientX - r.left) / state.zoom, y: (e.clientY - r.top) / state.zoom };
+        }
+
+        window.addEventListener('pointermove', (e) => {
+            if (!state.dragging) return;
+            const pt = getPt(e);
+            if (state.dragging.type === 'node') {
+                const n = state.nodes[state.dragging.id];
+                if (n) { n.x = snap(pt.x); n.y = snap(pt.y); solveCircuit(); updateInspector(); render(); }
+            } else if (state.dragging.type === 'comp') {
+                const c = state.components.find(x => x.id === state.dragging.id); if (!c) return;
+                const dx = snap(pt.x - state.dragging.sx), dy = snap(pt.y - state.dragging.sy);
+                state.nodes[c.n1].x = state.dragging.n1s.x + dx; state.nodes[c.n1].y = state.dragging.n1s.y + dy;
+                state.nodes[c.n2].x = state.dragging.n2s.x + dx; state.nodes[c.n2].y = state.dragging.n2s.y + dy;
+                if (c.n3 && state.dragging.n3s) { state.nodes[c.n3].x = state.dragging.n3s.x + dx; state.nodes[c.n3].y = state.dragging.n3s.y + dy; }
+                render();
+            } else if (state.dragging.type === 'probe') {
+                const id = state.dragging.id;
+                if (id === 'v_pos') state.voltmeter.pos = pt; if (id === 'v_neg') state.voltmeter.neg = pt;
+                if (id === 'o_pos') state.ohmmeter.pos = pt; if (id === 'o_neg') state.ohmmeter.neg = pt;
+                updateMeters(); render();
+            }
+        });
+
+        window.addEventListener('pointerup', () => {
+            if (!state.dragging) return;
+            if (state.dragging.type === 'node') {
+                const id = state.dragging.id, n = state.nodes[id];
+                if (n) { const tgt = getNearbyNode(n.x, n.y, id); if (tgt) mergeNodes(tgt, id); }
+                solveCircuit(); updateInspector(); render();
+            }
+            state.dragging = null;
+        });
+
+        svg.addEventListener('pointerdown', () => { state.selectedId = null; updateInspector(); render(); });
+
+        function updateInspector() {
+            const c = state.components.find(x => x.id === state.selectedId);
+            const emp = document.getElementById('inspEmpty'), con = document.getElementById('inspContent'), badge = document.getElementById('selectedBadge');
+            if (!c) { emp.style.display = 'flex'; con.style.display = 'none'; badge.textContent = 'KOSONG'; return; }
+            emp.style.display = 'none'; con.style.display = 'flex'; badge.textContent = c.type.toUpperCase();
+            document.getElementById('propTitle').textContent = c.type.toUpperCase();
+            document.getElementById('propStatus').textContent = c.blown ? 'Status: RUSAK / PUTUS' : 'Status: Normal';
+            document.getElementById('propStatus').style.color = c.blown ? '#dc2626' : '#059669';
+
+            const sCard = document.getElementById('propSliderCard'), s = document.getElementById('propSlider'), num = document.getElementById('propNumber');
+            const resCard = document.getElementById('resColorCard'), ledCard = document.getElementById('ledColorCard'), wireCard = document.getElementById('wireColorCard'), btnSpec = document.getElementById('btnSpecial');
+            resCard.style.display = 'none'; ledCard.style.display = 'none'; wireCard.style.display = 'none'; btnSpec.style.display = 'none'; sCard.style.display = 'flex';
+
+            if (c.type === 'battery' || c.type === 'psu') {
+                document.getElementById('propLabel').textContent = 'Tegangan (V)';
+                s.min = 1; s.max = c.type === 'psu' ? 30 : 24; s.step = 0.5; s.value = c.value; num.value = c.value;
+                document.getElementById('propMin').textContent = '1 V'; document.getElementById('propMax').textContent = `${s.max} V`;
+            } else if (c.type === 'resistor') {
+                document.getElementById('propLabel').textContent = 'Resistansi (Ω)';
+                s.min = 1; s.max = 1000; s.step = 1; s.value = c.value; num.value = c.value;
+                document.getElementById('propMin').textContent = '1 Ω'; document.getElementById('propMax').textContent = '1000 Ω';
+                resCard.style.display = 'flex';
+                const list = document.getElementById('resBandsList'); list.innerHTML = '';
+                getResistorBands(c.value).forEach(b => {
+                    const sp = document.createElement('span'); sp.className = 'band-pill'; sp.style.background = b.hex; sp.style.color = b.text; sp.textContent = b.name; list.appendChild(sp);
+                });
+            } else if (c.type === 'potentiometer') {
+                document.getElementById('propLabel').textContent = 'Posisi Kenop (%)';
+                s.min = 1; s.max = 100; s.step = 1; s.value = c.percent; num.value = c.percent;
+                document.getElementById('propMin').textContent = '1%'; document.getElementById('propMax').textContent = '100%';
+            } else if (c.type === 'lamp' || c.type === 'motor' || c.type === 'buzzer') {
+                document.getElementById('propLabel').textContent = 'Hambatan (Ω)';
+                s.min = 2; s.max = 100; s.step = 1; s.value = c.value; num.value = c.value;
+                document.getElementById('propMin').textContent = '2 Ω'; document.getElementById('propMax').textContent = '100 Ω';
+            } else if (c.type === 'wire') {
+                sCard.style.display = 'none'; wireCard.style.display = 'flex';
+            } else if (c.type === 'led') {
+                sCard.style.display = 'none'; ledCard.style.display = 'flex';
+                if (c.blown) { btnSpec.style.display = 'flex'; btnSpec.textContent = 'Ganti LED Baru'; }
+            } else if (c.type === 'fuse') {
+                document.getElementById('propLabel').textContent = 'Rating Arus Maks (A)';
+                s.min = 0.5; s.max = 5; s.step = 0.5; s.value = c.maxCurrent; num.value = c.maxCurrent;
+                if (c.blown) { btnSpec.style.display = 'flex'; btnSpec.textContent = 'Ganti Sekering Baru'; }
+            } else if (c.type === 'switch') {
+                sCard.style.display = 'none'; btnSpec.style.display = 'flex'; btnSpec.textContent = c.closed ? 'Buka Saklar (OFF)' : 'Tutup Saklar (ON)';
+            } else if (c.type === 'spdt') {
+                sCard.style.display = 'none'; btnSpec.style.display = 'flex'; btnSpec.textContent = `Pindah Posisi (${c.pos})`;
+            } else sCard.style.display = 'none';
+
+            document.getElementById('measV').textContent = `${c.voltageDrop.toFixed(2)} V`;
+            document.getElementById('measI').textContent = `${(Math.abs(c.current) * 1000).toFixed(1)} mA`;
+            document.getElementById('measP').textContent = `${(c.power * 1000).toFixed(1)} mW`;
+        }
+
+        function setLedColor(hex, vf) { const c = state.components.find(x => x.id === state.selectedId); if (c) { c.color = hex; c.vf = vf; render(); } }
+        function setWireColor(hex) { const c = state.components.find(x => x.id === state.selectedId); if (c) { c.color = hex; render(); } }
+
+        document.getElementById('propSlider').addEventListener('input', (e) => {
+            const c = state.components.find(x => x.id === state.selectedId); if (!c) return;
+            const v = parseFloat(e.target.value);
+            if (c.type === 'potentiometer') c.percent = v; else if (c.type === 'fuse') c.maxCurrent = v; else c.value = v;
+            solveCircuit(); updateInspector(); render();
+        });
+        document.getElementById('propNumber').addEventListener('change', (e) => {
+            const c = state.components.find(x => x.id === state.selectedId); if (!c) return;
+            const v = parseFloat(e.target.value) || 1;
+            if (c.type === 'potentiometer') c.percent = Math.min(100, Math.max(1, v)); else if (c.type === 'fuse') c.maxCurrent = v; else c.value = v;
+            solveCircuit(); updateInspector(); render();
+        });
+        document.getElementById('btnSpecial').addEventListener('click', () => {
+            const c = state.components.find(x => x.id === state.selectedId); if (!c) return;
+            if (c.type === 'switch') c.closed = !c.closed; if (c.type === 'spdt') c.pos = c.pos === 1 ? 2 : 1; if (c.type === 'fuse' || c.type === 'led') c.blown = false;
+            solveCircuit(); updateInspector(); render();
+        });
+        document.getElementById('btnRotate').addEventListener('click', rotateSelected);
+        function rotateSelected() {
+            const c = state.components.find(x => x.id === state.selectedId); if (!c) return;
+            const n1 = state.nodes[c.n1], n2 = state.nodes[c.n2];
+            const mx = (n1.x + n2.x) / 2, my = (n1.y + n2.y) / 2, dx = n1.x - mx, dy = n1.y - my;
+            n1.x = snap(mx - dy); n1.y = snap(my + dx); n2.x = snap(mx + dy); n2.y = snap(my - dx);
+            render();
+        }
+        document.getElementById('btnFlip').addEventListener('click', () => {
+            const c = state.components.find(x => x.id === state.selectedId); if (!c) return;
+            [c.n1, c.n2] = [c.n2, c.n1]; solveCircuit(); updateInspector(); render();
+        });
+        document.getElementById('btnDuplicate').addEventListener('click', () => {
+            const c = state.components.find(x => x.id === state.selectedId); if (!c) return;
+            const n1 = state.nodes[c.n1], n2 = state.nodes[c.n2];
+            addComponent(c.type, { ...c, n1: createNode(n1.x + 40, n1.y + 40), n2: createNode(n2.x + 40, n2.y + 40) });
+            toast('Komponen diduplikasi');
+        });
+        document.getElementById('btnDelete').addEventListener('click', deleteSelected);
+        function deleteSelected() {
+            if (!state.selectedId) return;
+            saveHistory();
+            state.components = state.components.filter(c => c.id !== state.selectedId);
+            state.selectedId = null; cleanupNodes(); solveCircuit(); updateInspector(); render(); toast('Komponen dihapus');
+        }
+
+        // KEYBOARD SHORTCUTS
+        window.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') return;
+            if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected();
+            if (e.key.toLowerCase() === 'r') rotateSelected();
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+        });
+
+        function setViewMode(m) {
+            state.viewMode = m;
+            document.getElementById('btnMode3D').classList.toggle('active', m === 'realistic');
+            document.getElementById('btnModeIEC').classList.toggle('active', m === 'schematic');
+            render();
+        }
+        function setFlowMode(m) {
+            state.flowMode = m;
+            document.getElementById('btnFlowElec').classList.toggle('active', m === 'electron');
+            document.getElementById('btnFlowConv').classList.toggle('active', m === 'conventional');
+            document.getElementById('btnFlowOff').classList.toggle('active', m === 'off');
+        }
+        function setCanvasBg(bg) {
+            document.getElementById('canvasWrap').className = 'canvas-wrap bg-' + bg;
+            document.getElementById('btnBgLab').classList.toggle('active', bg === 'lablight');
+            document.getElementById('btnBgMili').classList.toggle('active', bg === 'milimeter');
+            document.getElementById('btnBgWhite').classList.toggle('active', bg === 'whiteboard');
+        }
+        function toggleMeter(t) {
+            if (t === 'volt') { state.voltmeter.active = !state.voltmeter.active; document.getElementById('voltCard').style.display = state.voltmeter.active ? 'block' : 'none'; }
+            if (t === 'ohm') { state.ohmmeter.active = !state.ohmmeter.active; document.getElementById('ohmCard').style.display = state.ohmmeter.active ? 'block' : 'none'; }
+            updateMeters(); render();
+        }
+
+        document.getElementById('btnReset').addEventListener('click', () => {
+            saveHistory(); state.components = []; state.nodes = {}; state.selectedId = null;
+            document.getElementById('alertBanner').style.display = 'none';
+            updateInspector(); render(); toast('Kanvas dibersihkan');
+        });
+
+        document.getElementById('presetSelect').addEventListener('change', (e) => {
+            if (e.target.value) { loadPreset(e.target.value); e.target.value = ''; }
+        });
+
+        function loadPreset(type) {
+            saveHistory(); state.components = []; state.nodes = {};
+            const n = (x, y) => createNode(x, y);
+            const add = (t, o) => addComponent(t, o, true);
+            if (type === 'ohm') {
+                const a = n(200, 160), b = n(360, 160), c = n(520, 160), d = n(520, 320), e = n(200, 320);
+                add('ammeter', { n1: a, n2: b }); add('resistor', { n1: b, n2: c, value: 100 });
+                add('wire', { n1: c, n2: d }); add('psu', { n1: d, n2: e, value: 12 }); add('wire', { n1: e, n2: a });
+            } else if (type === 'series') {
+                const a = n(160, 160), b = n(280, 160), c = n(400, 160), d = n(520, 160), e = n(520, 320), f = n(160, 320);
+                add('lamp', { n1: a, n2: b, value: 10 }); add('resistor', { n1: b, n2: c, value: 20 });
+                add('lamp', { n1: c, n2: d, value: 10 }); add('wire', { n1: d, n2: e });
+                add('battery', { n1: e, n2: f, value: 12 }); add('switch', { n1: f, n2: a, closed: true });
+            } else if (type === 'parallel') {
+                const a = n(200, 120), b = n(440, 120), c = n(200, 240), d = n(440, 240), e = n(200, 360), f = n(440, 360);
+                add('lamp', { n1: a, n2: b, value: 12 }); add('lamp', { n1: c, n2: d, value: 12 });
+                add('psu', { n1: f, n2: e, value: 12 });
+                add('wire', { n1: a, n2: c }); add('wire', { n1: c, n2: e }); add('wire', { n1: b, n2: d }); add('wire', { n1: d, n2: f });
+            } else if (type === 'led') {
+                const a = n(200, 160), b = n(360, 160), c = n(520, 160), d = n(520, 320), e = n(200, 320);
+                add('resistor', { n1: a, n2: b, value: 220 }); add('led', { n1: b, n2: c, color: '#10b981' });
+                add('wire', { n1: c, n2: d }); add('battery', { n1: d, n2: e, value: 9 }); add('wire', { n1: e, n2: a });
+            } else if (type === 'motor') {
+                const a = n(200, 160), b = n(360, 160), c = n(520, 160), d = n(520, 320), e = n(200, 320);
+                add('potentiometer', { n1: a, n2: b, maxValue: 50, percent: 25 }); add('motor', { n1: b, n2: c, value: 15 });
+                add('wire', { n1: c, n2: d }); add('psu', { n1: d, n2: e, value: 12 }); add('switch', { n1: e, n2: a, closed: true });
+            } else if (type === 'fuse_test') {
+                const a = n(200, 160), b = n(360, 160), c = n(520, 160), d = n(520, 320), e = n(200, 320);
+                add('fuse', { n1: a, n2: b, maxCurrent: 1.0 }); add('resistor', { n1: b, n2: c, value: 5 });
+                add('wire', { n1: c, n2: d }); add('psu', { n1: d, n2: e, value: 12 }); add('wire', { n1: e, n2: a });
+            } else {
+                const a = n(160, 140), b = n(320, 140), c = n(480, 140), d = n(320, 260), e = n(480, 260), f = n(480, 360), g = n(160, 360);
+                add('resistor', { n1: a, n2: b, value: 10 }); add('lamp', { n1: b, n2: c, value: 12 }); add('lamp', { n1: d, n2: e, value: 12 });
+                add('wire', { n1: b, n2: d }); add('wire', { n1: c, n2: e }); add('wire', { n1: e, n2: f });
+                add('battery', { n1: f, n2: g, value: 12 }); add('wire', { n1: g, n2: a });
+            }
+            state.selectedId = null; solveCircuit(); updateInspector(); render(); toast(`Preset "${type}" dimuat`);
+        }
+
+        // LEMBAR PRAKTIKUM & EKSPOR
+        document.getElementById('btnRecordLog').addEventListener('click', () => {
+            const c = state.components.find(x => x.id === state.selectedId);
+            if (!c) { toast('Pilih komponen dulu!'); return; }
+            const r = getCompResistance(c);
+            state.logs.push({
+                name: c.type.toUpperCase(), v: c.voltageDrop.toFixed(2), i: Math.abs(c.current).toFixed(3),
+                r: r > 1e6 ? '∞' : r.toFixed(1), p: c.power.toFixed(3), it: (r < 1e6 ? c.voltageDrop / r : 0).toFixed(3)
+            });
+            document.getElementById('logCount').textContent = state.logs.length;
+            toast('Data dicatat ke tabel');
+        });
+        document.getElementById('btnOpenLabSheet').addEventListener('click', () => {
+            renderLabTable(); document.getElementById('labSheetModal').style.display = 'flex';
+        });
+        function renderLabTable() {
+            const tb = document.getElementById('logTableBody');
+            if (!state.logs.length) { tb.innerHTML = '<tr><td colspan="7" style="color:#64748b;">Belum ada data.</td></tr>'; return; }
+            tb.innerHTML = state.logs.map((l, i) => `<tr><td>${i + 1}</td><td>${l.name}</td><td>${l.v}</td><td>${l.i}</td><td>${l.r}</td><td>${l.p}</td><td>${l.it}</td></tr>`).join('');
+            const canvas = document.getElementById('labChart'), ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const maxP = Math.max(1, ...state.logs.map(l => parseFloat(l.p)));
+            const w = Math.min(54, (canvas.width - 40) / state.logs.length - 12);
+            state.logs.forEach((l, i) => {
+                const h = (parseFloat(l.p) / maxP) * (canvas.height - 40), x = 30 + i * (w + 14);
+                ctx.fillStyle = '#2563eb'; ctx.fillRect(x, canvas.height - 22 - h, w, h);
+                ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px monospace';
+                ctx.fillText(l.p + 'W', x, canvas.height - 26 - h); ctx.fillText(`#${i + 1}`, x + 4, canvas.height - 8);
+            });
+        }
+        function clearLogs() { state.logs = []; document.getElementById('logCount').textContent = '0'; renderLabTable(); }
+        function exportCSV() {
+            if (!state.logs.length) return;
+            let csv = 'No,Komponen,V(V),I(A),R(Ohm),P(W),I_Teori(A)\n';
+            state.logs.forEach((l, i) => csv += `${i + 1},${l.name},${l.v},${l.i},${l.r},${l.p},${l.it}\n`);
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'praktikum_dpk2.csv'; a.click();
+        }
+        function exportJSON() {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([JSON.stringify({ components: state.components, nodes: state.nodes, logs: state.logs }, null, 2)], { type: 'application/json' }));
+            a.download = 'rangkaian_dpk2.json'; a.click();
+        }
+
+        window.onload = function () { loadPreset('ohm'); animate(); updateUndoBtns(); };
+    </script>
+</body>
+</html>
